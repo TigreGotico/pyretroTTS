@@ -125,3 +125,16 @@ if __name__ == "__main__":
     words = _load()
     exact = sum(1 for w, e in words.items() if list(pronounce(w).codes) == e)
     print(f"rule engine vs oracle capture: {exact}/{len(words)} words exact")
+
+
+@pytest.mark.parametrize("n", [126, 127, 128, 129, 500])
+def test_long_word_does_not_overflow_word_buffer(n):
+    """The C word buffer holds NGWORD graphemes; longer words are cut, not a crash."""
+    assert pronounce("b" + "a" * (n - 1)).codes
+
+
+def test_long_word_through_public_entry_points():
+    from pyretrotts.g2p import phonemize_words
+
+    word = "b" + "a" * 199
+    assert phonemize_words(word, engine="dectalk")

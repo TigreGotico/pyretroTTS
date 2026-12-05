@@ -106,3 +106,8 @@ def test_native_notation_is_the_default_and_unchanged():
 def test_an_unknown_notation_is_rejected():
     with pytest.raises(ValueError, match="unknown notation"):
         phonemize("hello", "macintalk", notation="klingon")
+
+
+def test_markers_stays_third_positional():
+    assert phonemize("cats.", "dectalk", True) == phonemize("cats.", "dectalk", markers=True)
+    assert phonemize("hello", "dectalk", False, "ipa") == phonemize("hello", "dectalk", notation="ipa")

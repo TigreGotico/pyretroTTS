@@ -193,7 +193,7 @@ def _sam_indices(text: str) -> list[int]:
 
 
 def phonemize(
-    text: str, engine: str = "macintalk", notation: str = "native", markers: bool = False
+    text: str, engine: str = "macintalk", markers: bool = False, notation: str = "native"
 ) -> list[str]:
     """The phonemes `engine` would say `text` with.
 

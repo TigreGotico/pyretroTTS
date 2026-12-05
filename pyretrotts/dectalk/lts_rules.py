@@ -475,6 +475,8 @@ class _Lts:
     def rule_lts(self, letters: str, def_lang: int, sel_lang: int) -> None:
         gp1 = 0
         for ch in letters:
+            if gp1 >= NGWORD - 2:
+                break
             lch = LSFOLD[ord(ch) & 0xFF] if ord(ch) < 256 else ord(ch)
             if ord("a") <= lch <= ord("z"):
                 if self.add_graph(gp1, lch - ord("a") + GA, 0):
