@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.0.2a3](https://github.com/TigreGotico/pyretroTTS/tree/0.0.2a3) (2026-12-05)
+
+[Full Changelog](https://github.com/TigreGotico/pyretroTTS/compare/0.0.2a2...0.0.2a3)
+
+**Merged pull requests:**
+
+- feat\(dectalk\): port the DECtalk US text front end to parity [\#7](https://github.com/TigreGotico/pyretroTTS/pull/7) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [0.0.2a2](https://github.com/TigreGotico/pyretroTTS/tree/0.0.2a2) (2026-11-29)
 
 [Full Changelog](https://github.com/TigreGotico/pyretroTTS/compare/0.0.2a1...0.0.2a2)
