@@ -694,7 +694,7 @@ the digit-path number/currency reading (`numbers_us.number_token_send_codes`),
 voice 0, over the original 56-text `test/test_dectalk_grammar.py` battery. The
 `before` column is the state after the inflectional-suffix morphology
 (`morph_us.py`); the `after` column is what the port reproduces today; the gate
-is `test/dectalk_grammar_golden.json` (whose battery is extended to 71 unique
+is `test/dectalk_grammar_golden.json` (whose battery is extended to 76 unique
 texts -- five new number/currency/decimal and article categories -- so both
 mechanisms are exercised broadly).
 
@@ -704,7 +704,7 @@ mechanisms are exercised broadly).
 | comma / semicolon lists | 4/4 → 4/4 | 4/4 → 4/4 |
 | vowelless speller words | 4/4 → 4/4 | 4/4 → 4/4 |
 | numbers | 6/9 → **9/9** | 6/9 → **9/9** |
-| questions | 1/3 → 1/3 | 2/3 → 2/3 |
+| questions | 1/3 → 1/3 | 2/3 → **3/3** |
 | abbreviations | 3/4 → **4/4** | 3/4 → **4/4** |
 | dictionary verbs (VPSTART) | 4/4 → 4/4 | 4/4 → 4/4 |
 | function words | 2/4 → **3/4** | 3/4 → **4/4** |
@@ -720,7 +720,7 @@ vowel), as anticipated. The clause-head be-form `S2` (below) closes `are you
 there` (the last question PCM miss), and the `Dr.`-title disambiguation
 (`title_abbrev_us.py`, below) closes `dr. smith` -- the battery is **56/56
 text -> PCM sample-exact** across all ten voices. The three remaining
-framing-only misses (`what is that`, `are you there`, `give it to me`)
+framing-only misses on that battery (`what is that`, `are you there`, `give it to me`)
 are all PCM-exact via the ported `phsort` clause-final promotion / restress: the
 symbol stream carries an `S2` where the oracle records an `S1` on a pronoun, and
 `phsort` reconciles the two before the VTM.
@@ -797,7 +797,7 @@ framing- and PCM-exact across ten voices (`test/test_dectalk_title.py`,
 mutation-gated by `test_gate_bites_on_swapped_title_and_word`;
 `test/test_dectalk_residual.py::test_dr_title_abbreviation_is_closed`).
 
-The 53 framing-exact and 56 voice-0 PCM-exact texts are locked by
+On the original 56-text battery the 53 framing-exact and 56 voice-0 PCM-exact texts, and on the extended 76-text battery the 72 framing-exact and 75 PCM-exact texts, are locked by
 `test/dectalk_grammar_golden.json`; `test_pcm_exact_all_voices` verifies each
 PCM-exact text stays sample-exact across all ten voices, and
 `test_golden_gate_bites` verifies the gate bites. `test/test_dectalk_wordclass.py`
@@ -881,10 +881,12 @@ and `Z` otherwise -- `dogs -> dog + Z`, `cats -> cat + S`, `boxes -> box + IX Z`
 dictionary miss through it before the rule engine, as the C does. The stem lookup
 re-enters the same `Dictionary`; a stem miss falls through to the rules.
 
-### Is full US DECtalk text-to-speech parity reached?
+### How close is US DECtalk text-to-speech parity?
 
-**YES -- the general running-text battery is 56/56 text -> PCM sample-exact
-across all ten voices.** Every text is whole-sentence text -> PCM **sample-exact
+**The original 56-text running-text battery is 56/56 text -> PCM sample-exact
+across all ten voices. The extended 76-text battery is 75/76 PCM-exact (the
+miss is `mr. jones`) and 72/76 framing-exact. Letter-to-sound matches the oracle
+capture on 188 of 194 words (a memoize residual plus five speller-routed words).** Every text is whole-sentence text -> PCM **sample-exact
 vs the oracle across all ten voices**: plain statements, comma/semicolon lists,
 spelled words, dictionary-verb sentences, `for`/`and`/`to` conjunction/prep
 sentences, **inflected words (plurals, `-ed`, `-ing`, possessive)**, **the schwa
@@ -898,12 +900,12 @@ there?`) and the `y`-vowel speller decision (`why not?`).
 `dr. smith` was closed by porting `ls_task_Dr_St_process` (`ls_task.c:2910`) and
 the four `l_us_con.c:615-629` phone lists into `title_abbrev_us.py`: the
 disambiguation is a self-contained one-word lookahead, **not** the general
-`cmd/par_*.c` parser. Framing carries three PCM-exact-only misses (`what is that`,
-`are you there`, `give it to me`) where the symbol stream holds an `S2` the
-oracle records as `S1` on a pronoun and `phsort` reconciles before the VTM; those
-are the unported nuclear-stress reassignment of `cmd/par_*.c`, framing-only. **Full
-US DECtalk text -> speech parity for the running-text battery is reached (56/56
-PCM across ten voices).**
+`cmd/par_*.c` parser. Framing carries four divergent texts: three are PCM-exact
+(`what is that`, `are you there`, `give it to me`) and `mr. jones` is not. In the
+three PCM-exact texts the symbol stream holds an `S2` where the oracle records an
+`S1` on a pronoun, and `phsort` reconciles it before the VTM; that residue is the
+unported nuclear-stress reassignment of `cmd/par_*.c`. Parity is reached for the
+original 56-text battery (56/56 PCM across ten voices), not for arbitrary text.
 
 ## The in-context article reduction (`grammar_us.article_a_codes`)
 

@@ -9,8 +9,11 @@ pyretroTTS holds standalone Python ports of the classic speech synthesizers, the
 | [Architecture](architecture.md) | The MacinTalk engine: Apple's Klatt-derived formant synthesizer. |
 | [Arithmetic precision](precision.md) | The fixed-point arithmetic of the MacinTalk synthesizer. |
 | [DECtalk engine](dectalk.md) | The Python port of the DECtalk synthesizer in `pyretrotts/dectalk/`. |
-| [Porting the real DECtalk engine to Python](dectalk-port-plan.md) | The plan to port the DECtalk engine. |
 | [SAM, the shipped engine](sam.md) | The bit-exact port of SAM (Software Automatic Mouth) in `pyretrotts/sam/`. |
-| [Adding SAM as a third engine](sam-port-plan.md) | The port plan for SAM. |
+| [Grapheme-to-phoneme API](g2p.md) | All three front ends without synthesis, the `markers` option and the DECtalk dictionary caveat. |
+| [IPA input](ipa.md) | `say_ipa`, `phonemize(notation="ipa")`, the per-engine mapping and the loss table. |
 | [Creating a voice](creating-voices.md) | How DECtalk and this port turn a set of about 70 numbers into a speaking voice. |
-| [Modern mode](modern-mode.md) | The plan for a mode beside the bit-exact classic mode. |
+
+## Licensing
+
+pyretroTTS itself is MIT. The SAM and DECtalk (FONIX) code and extracted data are not MIT and live in their own subpackages under provenance headers. See [`NOTICE`](../NOTICE).

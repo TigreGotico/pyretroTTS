@@ -122,4 +122,4 @@ all six voice presets.
 
 
 ---
-[← Documentation index](README.md) · [Home](../README.md)
+[← Documentation index](index.md) · [Home](../README.md)

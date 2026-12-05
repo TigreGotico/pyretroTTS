@@ -23,7 +23,7 @@
 > whichever you find more convincing. To the extent the upstream engines have
 > owners, and they do, that licence cannot reach them, and `NOTICE` says so.
 >
-> **This is vibe-coded software.** It is tested hard: 753 tests, bit-exact
+> **This is vibe-coded software.** It is tested hard: 760 tests, bit-exact
 > against compiled C references. It has never been read by a human. Use it
 > accordingly.
 
