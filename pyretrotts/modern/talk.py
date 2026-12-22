@@ -150,15 +150,19 @@ class ModernTalkEngine:
 
         Raises `ValueError` for an IPA symbol outside the feature tables.
         """
-        frames = self._frames(ipa, self._BASE_F0[voice])
+        frames, _ = self._frames(ipa, self._BASE_F0[voice])
         samples = synthesize_frames(SPEAKERS[VOICE_NAMES.index(voice)], frames)
         pcm = _upsample_2x(struct.pack(f"<{len(samples)}h", *samples))
         if path is not None:
             pcm_to_wav(pcm, path, self.sample_rate)
         return pcm
 
-    def _frames(self, ipa: str, base_f0: float) -> list[list[int]]:
+    def _frames(
+        self, ipa: str, base_f0: float
+    ) -> tuple[list[list[int]], list[tuple[str, int, int]]]:
+        """The frames, and the `(symbol, first frame, end frame)` of each phone."""
         frames: list[list[int]] = []
+        spans: list[tuple[str, int, int]] = []
         crisp: list[bool] = []
         segment: list[int] = []
         length: list[int] = []
@@ -179,18 +183,20 @@ class ModernTalkEngine:
             plans = plan_clause(clause, nuclei, base_f0, clause is clauses[-1])
             for phone, xs, plan in zip(clause.phones, parts, plans, strict=True):
                 count = max(3, plan.frames // len(xs)) if len(xs) > 1 else plan.frames
+                start = len(frames)
                 for x in xs:
                     new, is_crisp = _render(x, phone.stress, count)
                     if x.voiced:
                         anchors.append((len(frames) + len(new) // 2, plan.f0_hz))
                     emit(new, is_crisp)
+                spans.append((phone.symbol, start, len(frames)))
                 if plan.word_final:
                     emit([_silence()], True)
             emit([_silence() for _ in range(4)], True)
 
         _set_pitch(frames, anchors)
         coarticulate(frames, crisp, segment, length)
-        return frames
+        return frames, spans
 
 
 def _set_pitch(frames: list[list[int]], anchors: list[tuple[int, float]]) -> None:
