@@ -114,17 +114,18 @@ def _strip_diacritics(symbol: str) -> str:
     return "".join(c for c in symbol if c not in _DIACRITICS)
 
 
-def _is_vowel(symbol: str) -> bool:
-    return _strip_diacritics(symbol) in _VOWELS
-
-
-def parse_ipa(text: str) -> list[IpaClause]:
+def parse_ipa(
+    text: str,
+    vowels: frozenset[str] = _VOWELS,
+    diacritics: frozenset[str] = _DIACRITICS,
+) -> list[IpaClause]:
     """Parse an IPA string into clauses of stressed segments.
 
     Clauses split on `.,?!`. A leading `ˈ`/`ˌ` attaches to the next
     vowel segment. Segments are tokenized longest-match first, so diphthongs,
     affricates and r-coloured vowels are read as single units; a following `ː`
-    or combining tilde is absorbed into the segment it modifies.
+    or combining tilde is absorbed into the segment it modifies. `vowels` is the
+    set of segments that take stress, and `diacritics` the marks a segment absorbs.
     """
     clauses: list[IpaClause] = []
     phones: list[IpaPhone] = []
@@ -160,13 +161,14 @@ def parse_ipa(text: str) -> list[IpaClause]:
             symbol, i = pair, i + 2
         else:
             symbol, i = ch, i + 1
-        while i < n and text[i] in _DIACRITICS:
+        base = symbol
+        while i < n and text[i] in diacritics:
             symbol += text[i]
             i += 1
         if pending_break:
             breaks.append(len(phones))
             pending_break = False
-        if pending is not Stress.NONE and _is_vowel(symbol):
+        if pending is not Stress.NONE and base in vowels:
             phones.append(IpaPhone(symbol, pending))
             pending = Stress.NONE
         else:

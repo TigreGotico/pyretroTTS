@@ -12,6 +12,7 @@ pyretroTTS holds standalone Python ports of the classic speech synthesizers, the
 | [SAM, the shipped engine](sam.md) | The bit-exact port of SAM (Software Automatic Mouth) in `pyretrotts/sam/`. |
 | [Grapheme-to-phoneme API](g2p.md) | All three front ends without synthesis, the `markers` option and the DECtalk dictionary caveat. |
 | [IPA input](ipa.md) | `say_ipa`, `phonemize(notation="ipa")`, the per-engine mapping and the loss table. |
+| [ModernTalk](modern-engines.md) | The experimental engine that speaks IPA sounds outside English. |
 | [Creating a voice](creating-voices.md) | How DECtalk and this port turn a set of about 70 numbers into a speaking voice. |
 
 ## Licensing
