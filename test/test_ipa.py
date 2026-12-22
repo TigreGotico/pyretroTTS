@@ -1,4 +1,5 @@
 """IPA as a universal input notation, across all three engines."""
+import hashlib
 import struct
 
 import pytest
@@ -201,11 +202,118 @@ def test_a_nasal_vowel_falls_back_to_its_base_and_is_reported():
     assert fallbacks[0].target == "AA"  # the base vowel
 
 
-def test_an_unknown_symbol_falls_back_to_schwa():
-    clauses = parse_ipa("ʁ")  # uvular r, no target
-    _, fallbacks = ipa_to_native("macintalk", clauses)
-    assert fallbacks
-    assert fallbacks[0].target == "AX"
+def test_a_character_outside_the_ipa_becomes_schwa_and_is_reported():
+    _, fallbacks = ipa_to_native("macintalk", parse_ipa("5"))
+    assert [(f.symbol, f.target) for f in fallbacks] == [("5", "AX")]
+
+
+# --- sounds outside the English inventories ----------------------------------
+
+_ENGINES = {"macintalk": MacInTalkEngine, "dectalk": DECtalkEngine, "sam": SAMEngine}
+
+#: every letter that no engine holds
+_FOREIGN = (
+    "yʏøœɶʉɯɵɘɞɤᵻᵿ" "ʈɖcɟqɢ" "ɓɗᶑʄɠʛ" "ʘǀǃǂǁ" "ɸβɕʑʂʐɧçʝxɣχħʜɦʕʢʡ"
+    "ɱɳɲɴ" "ʁʀɻʙⱱɽɺ" "ʋʍɥɰ" "ɬɮɭʎʟ"
+)
+
+
+def _targets(engine, text):
+    _, fallbacks = ipa_to_native(engine, parse_ipa(text))
+    return [(f.symbol, f.target) for f in fallbacks]
+
+
+@pytest.mark.parametrize("engine", _ENGINES)
+def test_ipa_letter_g_is_the_keyboard_g(engine):
+    assert ipa_to_native(engine, parse_ipa("ˈɡoʊ")) == ipa_to_native(engine, parse_ipa("ˈgoʊ"))
+    speak = _ENGINES[engine]().say_ipa
+    assert speak("ɡoʊ") == speak("goʊ") != speak("əoʊ")
+
+
+@pytest.mark.parametrize("spelling, usual", [
+    ("t\u0361ʃa", "tʃa"), ("ʧa", "tʃa"), ("d\u035cʒa", "dʒa"), ("ʤa", "dʒa"),
+    ("ʦa", "tsa"), ("ə˞", "ɚ"), ("ɜ˞", "ɝ"), ("fɑ˞", "fɑɚ"),
+    ("m\u00e3", "ma\u0303"), ("c\u0327a", "\u00e7a"), ("a|b‖", "a,b."), ("le‿za", "leza"),
+])
+def test_two_spellings_of_one_sound_are_equal(spelling, usual):
+    assert parse_ipa(spelling) == parse_ipa(usual)
+
+
+# The sounds with a published perception study; docs/ipa.md lists the sources.
+@pytest.mark.parametrize("text, expected", [
+    ("ty", ("y", "YU")),
+    ("ʃʏts", ("ʏ", "UH")),
+    ("pø", ("ø", "UH")),
+    ("sœʁ", ("œ", "UH")),
+    ("çi", ("ç", "SH")),
+    ("ɪç", ("ç", "h")),
+    ("ɪç bɪn", ("ç", "h")),
+    ("nɪçt", ("ç", "SH")),
+    ("xa", ("x", "h")),
+    ("bax", ("x", "h")),
+    ("axt", ("x", "h")),
+    ("aɲo", ("ɲ", "n y")),
+])
+def test_sounds_with_a_perception_source(text, expected):
+    assert expected in _targets("macintalk", text)
+
+
+def test_palatals_take_a_glide_only_before_a_vowel():
+    assert _targets("dectalk", "kaʎe") == [("ʎ", "LL Y")]
+    assert _targets("dectalk", "mɔntaɲ") == [("ɲ", "N")]
+    assert _targets("dectalk", "aɲ o") == [("ɲ", "N")]
+    assert _targets("dectalk", "aɲt") == [("ɲ", "N")]
+
+
+def test_sam_has_no_ju_and_takes_u():
+    assert _targets("sam", "ty") == [("y", "UW")]
+
+
+@pytest.mark.parametrize("engine", _ENGINES)
+def test_no_foreign_letter_becomes_schwa(engine):
+    """Except ɘ, the close-mid central vowel, whose nearest sound is schwa."""
+    found = [_targets(engine, f"{s}a") for s in _FOREIGN]
+    assert [symbol for ((symbol, _),) in found] == list(_FOREIGN)
+    assert [symbol for ((symbol, target),) in found if target == "AX"] == ["ɘ"]
+
+
+def test_stress_lands_on_a_foreign_vowel():
+    (clause,) = parse_ipa("ˈtyfə")
+    assert [p.stress for p in clause.phones] == [
+        Stress.NONE, Stress.PRIMARY, Stress.NONE, Stress.NONE]
+
+
+@pytest.mark.parametrize("marked, plain", [("tʰa", "ta"), ("tʲa", "ta"), ("n\u0329", "n")])
+def test_a_diacritic_is_dropped_and_reported(marked, plain):
+    payload, fallbacks = ipa_to_native("sam", parse_ipa(marked))
+    assert payload == ipa_to_native("sam", parse_ipa(plain))[0]
+    assert [f.symbol for f in fallbacks] == [marked.rstrip("a")]
+
+
+def test_an_inserted_glide_keeps_the_sam_word_breaks():
+    source, _ = ipa_to_native("sam", parse_ipa("aɲa ma ɲa"))
+    assert source == "AANYAA MAA NYAA"
+
+
+#: all the symbols the tables hold, in four utterances
+_HELD = (
+    "ˈiː ɪ ɛ e æ ɑ, ɒ a ʌ ɔ ˌʊ ə? ɐ ɝ ɜ ɚ ɨ o! u",
+    "eɪ aɪ ɔɪ aʊ oʊ. ju ɪɚ ɛɚ ɑɚ ɔɚ ʊɚ, ɑ̃",
+    "pa ba ta da ka ga. tʃa dʒa fa va θa ða, sa za",
+    "ʃa ʒa ma na aŋ. la aɫ ra ɹa wa ja ha aɾa ʔa",
+)
+#: SHA-256 of their PCM, from the release that had no stand-in table
+_HELD_PCM = {
+    MacInTalkEngine: "d77fc99b3a8caad1c820bddd3f62bd00a5792f6710d1e2dccc6cae5ba9503930",
+    DECtalkEngine: "699ab007ff357aef3812dd6b85b56b228fc71f9a340fae5b772af3506bc8df75",
+    SAMEngine: "1dd0419b29a174bda9fe107710bef5fb20e8d5486ab05ed91336267fe9c0c75f",
+}
+
+
+@pytest.mark.parametrize("engine", _HELD_PCM)
+def test_symbols_the_tables_hold_keep_their_audio(engine):
+    pcm = b"".join(engine().say_ipa(text) for text in _HELD)
+    assert hashlib.sha256(pcm).hexdigest() == _HELD_PCM[engine]
 
 
 # --- mutation sanity --------------------------------------------------------
