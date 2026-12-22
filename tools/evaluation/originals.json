@@ -1,0 +1,39 @@
+{
+ "dectalk": {
+  "hello world.": {
+   "original_sha256": "32a64b7ddcecb4a6a2602fcbd1e5f12e286bb6c47c39e197cf7559160b8af787",
+   "port_sha256": "32a64b7ddcecb4a6a2602fcbd1e5f12e286bb6c47c39e197cf7559160b8af787",
+   "samples": 13845,
+   "equal": true
+  },
+  "we were away a year ago.": {
+   "original_sha256": "703e44fd1c19fe25b2005757225dcd3db0a3db92f977c8f4a9d852ed407dc476",
+   "port_sha256": "703e44fd1c19fe25b2005757225dcd3db0a3db92f977c8f4a9d852ed407dc476",
+   "samples": 19809,
+   "equal": true
+  },
+  "the boy threw three free throws.": {
+   "original_sha256": "0e1c092e24011e6822b36e94c2c842c013e0c891af0500cf64a16857942e6622",
+   "port_sha256": "0e1c092e24011e6822b36e94c2c842c013e0c891af0500cf64a16857942e6622",
+   "samples": 25134,
+   "equal": true
+  }
+ },
+ "macintalk": {
+  "hello world.": {
+   "frames": 291,
+   "equal_frames": 291,
+   "equal": true
+  },
+  "we were away a year ago.": {
+   "frames": 413,
+   "equal_frames": 413,
+   "equal": true
+  },
+  "the boy threw three free throws.": {
+   "frames": 478,
+   "equal_frames": 478,
+   "equal": true
+  }
+ }
+}
