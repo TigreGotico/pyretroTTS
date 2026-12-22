@@ -13,8 +13,8 @@ from ..dectalk import consts as C
 from ..dectalk.engine import synthesize_frames
 from ..dectalk.voices import SPEAKERS, VOICE_NAMES
 from ..engines import _upsample_2x
-from ..ipa import Stress
-from .features import Features, Manner, parse, segments
+from ..ipa import Stress, parse_ipa
+from .features import Features, Manner, segments
 from .prosody import coarticulate, plan_clause, reduce_vowel
 
 # Source amplitudes in dB.
@@ -176,7 +176,7 @@ class ModernTalkEngine:
             length.extend([len(new)] * len(new))
 
         emit([_silence() for _ in range(3)], True)
-        clauses = parse(ipa)
+        clauses = parse_ipa(ipa)
         for clause in clauses:
             parts = [segments(p.symbol) for p in clause.phones]
             nuclei = [next((x for x in xs if x.is_vowel), xs[0]) for xs in parts]

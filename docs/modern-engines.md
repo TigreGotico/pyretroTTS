@@ -13,7 +13,7 @@ ModernTalkEngine().say_ipa("ˈkaʎe", voice="Beautiful Betty", path="calle.wav")
 
 ## When to use it
 
-The other engines map each IPA symbol to one of their English phonemes. A symbol outside that map, such as `y`, `ʁ` or `ɲ`, becomes a schwa (see [IPA input](ipa.md)). ModernTalk gives each of these symbols its own sound.
+The other engines give a symbol outside English, such as `y`, `ʁ` or `ɲ`, the closest English sound (see [IPA input](ipa.md)). ModernTalk gives each of these symbols its own sound.
 
 For English, use one of the other engines. ModernTalk is much harder to understand than they are.
 
@@ -35,11 +35,10 @@ The formants, amplitudes and prosody constants are hand-set. The vocal tract mod
 | `˞` | Lower third formant |
 | `ʲ` `ʷ` `ˠ` `ˤ` | Shifted formants |
 | Voiceless ring | No voicing |
-| Tie bar | Ignored: `t͡ʃ` is `tʃ` |
-| `ʰ`, syllabic, non-syllabic and dental marks | Accepted, with no effect on the sound |
+| `ʰ` and the other marks | Accepted, with no effect on the sound |
 | `.` `!` `,` `?` | End of a clause, with its own final pitch |
 
-A symbol outside the tables raises `ValueError`. Clicks, implosives and tone marks are not supported.
+A symbol outside the tables raises `ValueError`. Clicks and implosives are not supported.
 
 ## Limits
 

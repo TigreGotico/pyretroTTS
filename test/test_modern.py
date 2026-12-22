@@ -6,9 +6,9 @@ import wave
 import pytest
 
 from pyretrotts import DECtalkEngine
-from pyretrotts.ipa import Stress
+from pyretrotts.ipa import parse_ipa
 from pyretrotts.modern import ModernTalkEngine
-from pyretrotts.modern.features import _SEGMENTS, Manner, parse, segments
+from pyretrotts.modern.features import _SEGMENTS, Manner, segments
 
 RATE = 22050
 ENGINE = ModernTalkEngine()
@@ -56,12 +56,11 @@ def test_foreign_sounds_stay_apart(a, b):
     assert ENGINE.say_ipa(f"a{a}a") != ENGINE.say_ipa(f"a{b}a")
 
 
-def test_dectalk_reads_unknown_symbols_as_schwa():
+def test_dectalk_gives_these_sounds_an_english_stand_in():
     """The gap that ModernTalk fills."""
     dectalk = DECtalkEngine()
-    schwa = dectalk.say_ipa("aəa")
-    assert dectalk.say_ipa("aʁa") == schwa
-    assert dectalk.say_ipa("aya") == schwa
+    assert dectalk.say_ipa("aʁa") == dectalk.say_ipa("aɹa")
+    assert ENGINE.say_ipa("aʁa") != ENGINE.say_ipa("aɹa")
 
 
 def test_front_rounded_vowel_has_a_higher_second_formant_than_u():
@@ -106,12 +105,6 @@ def test_length_of_one_vowel():
     assert len(ENGINE.say_ipa("ˈa")) // 2 == (3 + 20 + 4) * 71 * 2
 
 
-def test_stress_lands_on_a_non_english_vowel():
-    phones = parse("ˈtyfə")[0].phones
-    assert [p.stress for p in phones] == [
-        Stress.NONE, Stress.PRIMARY, Stress.NONE, Stress.NONE]
-
-
 def test_composed_and_combining_spellings_are_equal():
     assert ENGINE.say_ipa("m\u00f5") == ENGINE.say_ipa("mo\u0303")
     assert ENGINE.say_ipa("t\u0361ʃa") == ENGINE.say_ipa("tʃa")
@@ -119,7 +112,7 @@ def test_composed_and_combining_spellings_are_equal():
 
 def test_c_cedilla_is_a_fricative():
     for spelling in ("\u00e7", "c\u0327"):
-        ((phone,),) = [c.phones for c in parse(spelling)]
+        ((phone,),) = [c.phones for c in parse_ipa(spelling)]
         (features,) = segments(phone.symbol)
         assert (features.manner, features.place) == (Manner.FRICATIVE, "palatal")
 

@@ -6,12 +6,10 @@ the regions this synthesizer renders well.
 """
 from __future__ import annotations
 
-import unicodedata
 from dataclasses import dataclass, replace
 from enum import Enum
 
-from .. import ipa
-from ..ipa import IpaClause
+from ..ipa import _strip_diacritics
 
 
 class Manner(Enum):
@@ -143,6 +141,8 @@ for (_place, _manner), _pair in _CHART.items():
             _SEGMENTS[_symbol] = _consonant(_place, _manner, bool(_voiced))
 _SEGMENTS["tʃ"] = _SEGMENTS["ʧ"]
 _SEGMENTS["dʒ"] = _SEGMENTS["ʤ"]
+_SEGMENTS["tɕ"] = _SEGMENTS["tʂ"] = _SEGMENTS["ʧ"]
+_SEGMENTS["dʑ"] = _SEGMENTS["dʐ"] = _SEGMENTS["ʤ"]
 # The low F3 is what makes these two rhotic.
 _SEGMENTS["ɹ"] = _SEGMENTS["ɻ"] = replace(_SEGMENTS["ɹ"], f2=1100, f3=1400)
 # /w/ and /j/ are the glide forms of /u/ and /i/.
@@ -157,11 +157,6 @@ _GLIDES = frozenset({
 
 _NASAL, _LONG = "\u0303", "ː"
 _VOICELESS = "\u0325\u030a"  # ring below, ring above
-#: aspiration, syllabic, non-syllabic, dental: accepted, with no audible effect
-_NO_EFFECT = "ʰ\u0329\u032f\u032a"
-_MARKS = frozenset(_NASAL + _LONG + _VOICELESS + _NO_EFFECT + "˞ʲʷˠˤ")
-_TIE_BARS = str.maketrans("", "", "\u0361\u035c")
-
 
 def _apply_mark(f: Features, mark: str) -> Features:
     if mark == _LONG:
@@ -180,13 +175,7 @@ def _apply_mark(f: Features, mark: str) -> Features:
         return replace(f, f2=max(700, f.f2 - 250))
     if mark == "ˤ":
         return replace(f, f1=min(900, f.f1 + 120), f2=max(700, f.f2 - 250))
-    return f
-
-
-def parse(text: str) -> list[IpaClause]:
-    """`parse_ipa` for the whole chart: every vowel takes stress, marks attach."""
-    text = unicodedata.normalize("NFD", text).replace("c\u0327", "ç")
-    return ipa.parse_ipa(text.translate(_TIE_BARS), ipa._VOWELS | set(_VOWELS), _MARKS)
+    return f  # a mark such as ʰ has no effect
 
 
 def segments(symbol: str) -> list[Features]:
@@ -194,7 +183,7 @@ def segments(symbol: str) -> list[Features]:
 
     Raises `ValueError` for a symbol outside the tables, such as a click.
     """
-    base = symbol.rstrip("".join(_MARKS))
+    base = _strip_diacritics(symbol)
     marks = symbol[len(base):]
     out = []
     for part in base if base in _GLIDES else (base,):
