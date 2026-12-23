@@ -10,7 +10,7 @@ from statistics import geometric_mean, mean, stdev
 from . import klatt_durations
 from .acoustics import bark, semitones
 from .classifier import Classifier, wilson
-from .natural import CONSONANTS, HILLENBRAND, consonant_vector, noise_moments
+from .natural import CONSONANTS, HILLENBRAND, consonant_vector, noise_moments, without_channel
 from .tracks import RATE, Frame, Span, Track
 
 #: IPA -> what an engine makes of it
@@ -187,7 +187,7 @@ def consonant_tokens(say: Say) -> list[tuple[str, list[float]]]:
             track = say(f"əˈ{name}{vowel}")
             c, v = _consonant(track)
             tokens.append((name, consonant_vector(track.samples, RATE, c.start, v.start)))
-    return tokens
+    return without_channel(tokens)
 
 
 def voice_onset_ms(track: Track) -> float | None:

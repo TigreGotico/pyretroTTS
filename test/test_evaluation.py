@@ -146,10 +146,10 @@ def test_the_harness_passes_speech_and_fails_a_broken_engine():
     assert vowels["speakers_at_or_above_floor"] >= 0.85 * vowels["speakers"]
     floor = result["floor"]
     assert result["natural_vowels_with_shuffled_names"] < floor["vowels"]
-    schwa = result["broken_dectalk"]["every vowel is schwa"]
+    one_vowel = result["broken_dectalk"]["every vowel is ʌ"]
     h = result["broken_dectalk"]["every consonant is h"]
     # One category in 12 and one in 22 can be right.
-    assert schwa["vowels"] <= 1 / 12 + 1e-4 < result["dectalk"]["vowels"]
+    assert one_vowel["vowels"] <= 1 / 12 + 1e-4 < result["dectalk"]["vowels"]
     assert h["consonants"] <= 1 / 22 + 1e-4 < result["dectalk"]["consonants"]
 
 

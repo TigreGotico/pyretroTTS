@@ -20,6 +20,8 @@ CONSONANTS = {
     "m": "m", "n": "n", "l": "l", "r": "ɹ", "w": "w", "y": "j",
 }
 _VOWELS = frozenset("aa ae ah ao aw ax ay eh er ey ih iy ow oy uh uw".split())
+#: a consonant before one of these is weak; /t/ and /d/ become a tap
+_REDUCED = frozenset(("ax", "er", "ih"))
 SPEAKERS = ("bdl", "rms", "jmk", "slt", "clb")
 
 #: Hillenbrand's vowel code -> IPA
@@ -46,6 +48,20 @@ def consonant_vector(
             for value in bark_cepstrum(power_spectrum(samples, rate, centre, width), reference)]
 
 
+def without_channel(tokens: list[tuple[str, list[float]]]) -> list[tuple[str, list[float]]]:
+    """The vectors less the mean of the speaker, each consonant with equal weight.
+
+    This removes what the microphone, the room and the voice add to every sound. It
+    also hides a fault that is the same in every consonant.
+    """
+    groups: dict[str, list[list[float]]] = {}
+    for name, x in tokens:
+        groups.setdefault(name, []).append(x)
+    means = [[sum(c) / len(c) for c in zip(*xs, strict=True)] for xs in groups.values()]
+    centre = [sum(c) / len(c) for c in zip(*means, strict=True)]
+    return [(name, [a - b for a, b in zip(x, centre, strict=True)]) for name, x in tokens]
+
+
 def noise_moments(samples: Sequence[int], rate: int, start: float, end: float) -> list[float]:
     """The four spectral moments of the middle 40 ms of a consonant."""
     return list(moments(power_spectrum(samples, rate, (start + end) / 2, 0.04)))
@@ -66,19 +82,28 @@ def _labels(path: Path) -> list[tuple[str, float, float]]:
 def arctic_consonants(
     folder: Path, limit: int
 ) -> dict[str, list[tuple[str, list[float], list[float]]]]:
-    """`(consonant, vector, moments)` of consonants between two vowels, by speaker.
+    """`(consonant, vector, moments)` of consonants from a vowel to a full vowel, by speaker.
 
-    Up to `limit` tokens of each consonant, spread evenly over the recordings.
+    Up to `limit` tokens of each consonant, spread evenly over the recordings. A few
+    label files run past the end of their recording, so they describe another one;
+    those are left out.
     """
     measured = {}
     for speaker in SPEAKERS:
         root = folder / speaker / f"cmu_us_{speaker}_arctic"
         found: dict[str, list[tuple[Path, float, float]]] = {c: [] for c in CONSONANTS}
-        for path in sorted((root / "lab").glob("*.lab")):
+        used, seen = 0, 0
+        for path in sorted((root / "lab").glob("arctic_*.lab")):
             rows = _labels(path)
+            seen += 1
+            with wave.open(str(root / "wav" / f"{path.stem}.wav")) as w:
+                if rows[-1][2] > w.getnframes() / w.getframerate() + 0.05:
+                    continue
+            used += 1
             for before, (phone, start, end), after in zip(rows, rows[1:], rows[2:], strict=False):
-                if phone in found and before[0] in _VOWELS and after[0] in _VOWELS:
+                if phone in found and before[0] in _VOWELS and after[0] in _VOWELS - _REDUCED:
                     found[phone].append((path, start, end))
+        print(f"{speaker}: {used} of {seen} recordings")
         tokens = []
         for phone, places in found.items():
             step = max(1.0, len(places) / limit)

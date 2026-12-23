@@ -3,6 +3,7 @@
     python -m tools.evaluation reference ARCTIC_FOLDER
     python -m tools.evaluation engines vowdata.dat
     python -m tools.evaluation self-test vowdata.dat
+    python -m tools.evaluation table baseline.json
 """
 from __future__ import annotations
 
@@ -16,7 +17,7 @@ from statistics import mean, stdev
 
 from . import measure
 from .classifier import Classifier
-from .natural import CONSONANTS, SPEAKERS, arctic_consonants, hillenbrand_vowels
+from .natural import CONSONANTS, SPEAKERS, arctic_consonants, hillenbrand_vowels, without_channel
 from .tracks import ENGINES, Track, dectalk
 
 HERE = Path(__file__).parent
@@ -46,7 +47,8 @@ def _write(path: Path, data: dict) -> None:
 
 def build_reference(folder: Path) -> dict:
     measured = arctic_consonants(folder, TOKENS)
-    speakers = {s: [(name, x) for name, x, _ in tokens] for s, tokens in measured.items()}
+    speakers = {s: without_channel([(name, x) for name, x, _ in tokens])
+                for s, tokens in measured.items()}
     scores = measure.leave_one_out(speakers)
     model = Classifier.fit([t for tokens in speakers.values() for t in tokens])
     confusions = {c: dict.fromkeys(CONSONANTS.values(), 0) for c in CONSONANTS.values()}
@@ -65,8 +67,8 @@ def build_reference(folder: Path) -> dict:
             for tokens in measured.values()]
         moments[name] = [(mean(c), stdev(c)) for c in zip(*by_speaker, strict=True)]
     return {
-        "source": "Statistics derived from CMU ARCTIC 0.95. Copyright (c) 2003 Carnegie Mellon "
-                  "University. See ARCTIC-COPYING.",
+        "source": "Statistics derived from CMU ARCTIC 0.95. Copyright (c) 2003, 2004, "
+                  "2005 Carnegie Mellon University. See ARCTIC-COPYING.",
         "tokens": {s: len(t) for s, t in speakers.items()},
         "speakers": dict(zip(speakers, scores, strict=True)),
         "floor": measure.natural_floor(scores),
@@ -123,7 +125,7 @@ def self_test(vowdata: Path, reference: dict) -> dict:
                   model, measure.consonant_tokens(say), reference["floor"])["score"]}
     broken = {}
     for name, table in {
-        "every vowel is schwa": dict.fromkeys(measure.VOWELS, "ə"),
+        "every vowel is ʌ": dict.fromkeys(measure.VOWELS, "ʌ"),
         "every consonant is h": dict.fromkeys(CONSONANTS.values(), "h"),
     }.items():
         bad = swapped(say, table)
@@ -144,10 +146,32 @@ def self_test(vowdata: Path, reference: dict) -> dict:
     }
 
 
+def table(baseline: dict, reference: dict, test: dict) -> str:
+    """The baseline as a Markdown table."""
+    def cell(row: dict) -> str:
+        return (f"{row['correct']} of {row['tokens']} ({row['score']:.0%}) | "
+                f"{row['inside_natural_spread']}")
+
+    vowels = test["natural_vowels"]
+    lines = [
+        "| Engine and voice | Vowels in the right category | Vowels inside the natural spread | "
+        "Consonants in the right category | Consonants inside the natural spread |",
+        "| :--- | ---: | ---: | ---: | ---: |",
+        f"| Natural speech | {vowels['score']:.0%} | | "
+        f"{mean(reference['speakers'].values()):.0%} | |",
+        f"| Lowest score expected of a natural speaker | {vowels['floor']:.0%} | | "
+        f"{reference['floor']:.0%} | |",
+    ]
+    for name, row in baseline.items():
+        consonants = cell(row["consonants"]) if "consonants" in row else "|"
+        lines.append(f"| {name} | {cell(row['vowels'])} | {consonants} |")
+    return "\n".join(lines)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(prog="python -m tools.evaluation", description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("job", choices=("reference", "engines", "self-test"))
+    parser.add_argument("job", choices=("reference", "engines", "self-test", "table"))
     parser.add_argument("source", type=Path)
     parser.add_argument("--out", type=Path)
     args = parser.parse_args()
@@ -158,6 +182,10 @@ def main() -> None:
     reference = json.loads(REFERENCE.read_text(encoding="utf-8"))
     if args.job == "self-test":
         _write(args.out or SELF_TEST, self_test(args.source, reference))
+        return
+    if args.job == "table":
+        print(table(json.loads(args.source.read_text(encoding="utf-8")), reference,
+                    json.loads(SELF_TEST.read_text(encoding="utf-8"))))
         return
     people = {sex: hillenbrand_vowels(args.source, sex) for sex in "mw"}
     result = {}
