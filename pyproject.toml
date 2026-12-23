@@ -9,7 +9,7 @@ description = "Python ports of the classic formant speech synthesizers: MacinTal
 readme = "README.md"
 license = {text = "MIT"}
 authors = [{name = "OpenVoiceOS", email = "jarbasai@mailfence.com"}]
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 keywords = ["tts", "dectalk", "macintalk", "formant-synthesis", "speech-synthesis", "retro"]
 dependencies = []
 
