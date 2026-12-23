@@ -14,7 +14,8 @@ else. See `IPA_LOSS` for the per-engine summary and `docs/ipa.md` for the table.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+import unicodedata
+from dataclasses import dataclass, replace
 from enum import Enum
 
 from ._phonemes import (
@@ -72,7 +73,7 @@ class Fallback:
 
     symbol: str
     engine: str
-    #: the native mnemonic/name the segment was approximated by
+    #: the native mnemonic/name, or names separated by spaces, that stand in for it
     target: str
 
 
@@ -82,10 +83,15 @@ class Fallback:
 _PRIMARY = "ˈ"     # ˈ
 _SECONDARY = "ˌ"   # ˌ
 
-#: length and nasalization diacritics absorbed into a segment's symbol
-_LENGTH = "ː"
-_NASAL = "̃"       # combining tilde
-_DIACRITICS = frozenset({_LENGTH, _NASAL})
+#: other spellings of a sound the tables already hold, and IPA break signs
+_SPELLINGS = {
+    "c\u0327": "ç",                 # NFD splits this letter
+    "\u0361": "", "\u035c": "",     # tie bars
+    "t\u0320ʃ": "tʃ", "d\u0320ʒ": "dʒ",
+    "ɡ": "g", "ʧ": "tʃ", "ʤ": "dʒ", "ʦ": "ts", "ʣ": "dz", "ʨ": "tɕ", "ʥ": "dʑ",
+    "ə˞": "ɚ", "ɜ˞": "ɝ", "ɑ˞": "ɑɚ", "ɔ˞": "ɔɚ",
+    "|": ",", "‖": ".", "‿": "",
+}
 
 #: terminators a clause can end on
 _TERMINATORS = frozenset({".", ",", "?", "!"})
@@ -97,6 +103,7 @@ _MULTIGRAPHS = frozenset({
     "tʃ", "dʒ",                                          # affricates
     "ɪɚ", "ɛɚ", "ɑɚ",               # r-coloured
     "ɔɚ", "ʊɚ",
+    "tɕ", "dʑ", "tʂ", "dʐ",
 })
 
 #: base IPA symbols that are vowels (stress attaches to the next of these)
@@ -106,12 +113,25 @@ _VOWELS = frozenset({
     "ɨ", "o", "u",
     "eɪ", "aɪ", "ɔɪ", "aʊ", "oʊ", "ju",
     "ɪɚ", "ɛɚ", "ɑɚ", "ɔɚ", "ʊɚ",
+    "y", "ʏ", "ø", "œ", "ɶ", "ʉ", "ɵ", "ɘ", "ɞ", "ɤ", "ɯ", "ᵻ", "ᵿ",
 })
 
 
+def _normalize(text: str) -> str:
+    """One spelling for each sound: letters and marks apart, no tie bars."""
+    text = unicodedata.normalize("NFD", text)
+    for spelling, usual in _SPELLINGS.items():
+        text = text.replace(spelling, usual)
+    return text
+
+
+def _is_diacritic(char: str) -> bool:
+    """A combining mark, a modifier letter such as `ː` or `ʰ`, or a tone letter."""
+    return unicodedata.category(char) in ("Mn", "Lm", "Sk")
+
+
 def _strip_diacritics(symbol: str) -> str:
-    """`symbol` without length/nasalization diacritics."""
-    return "".join(c for c in symbol if c not in _DIACRITICS)
+    return "".join(c for c in symbol if not _is_diacritic(c))
 
 
 def _is_vowel(symbol: str) -> bool:
@@ -123,19 +143,25 @@ def parse_ipa(text: str) -> list[IpaClause]:
 
     Clauses split on `.,?!`. A leading `ˈ`/`ˌ` attaches to the next
     vowel segment. Segments are tokenized longest-match first, so diphthongs,
-    affricates and r-coloured vowels are read as single units; a following `ː`
-    or combining tilde is absorbed into the segment it modifies.
+    affricates and r-coloured vowels are read as single units. A diacritic is
+    absorbed into the segment it follows, or into the next one if it follows none.
+    Punctuation with no segment before it makes no clause.
     """
+    text = _normalize(text)
     clauses: list[IpaClause] = []
     phones: list[IpaPhone] = []
     breaks: list[int] = []
     pending = Stress.NONE
     pending_break = False
+    loose_marks = ""
     i, n = 0, len(text)
-    while i < n:
-        ch = text[i]
-        if ch in _TERMINATORS:
-            clauses.append(IpaClause(tuple(phones), ch, tuple(breaks)))
+    while i <= n:
+        ch = text[i:i + 1]
+        if not ch or ch in _TERMINATORS:
+            if phones:
+                phones[-1] = replace(phones[-1], symbol=phones[-1].symbol + loose_marks)
+                clauses.append(IpaClause(tuple(phones), ch, tuple(breaks)))
+            loose_marks = ""
             phones = []
             breaks = []
             pending = Stress.NONE
@@ -155,14 +181,19 @@ def parse_ipa(text: str) -> list[IpaClause]:
                 pending_break = True
             i += 1
             continue
+        if _is_diacritic(ch):
+            loose_marks += ch
+            i += 1
+            continue
         pair = text[i:i + 2]
         if pair in _MULTIGRAPHS:
             symbol, i = pair, i + 2
         else:
             symbol, i = ch, i + 1
-        while i < n and text[i] in _DIACRITICS:
+        while i < n and _is_diacritic(text[i]) and text[i] not in (_PRIMARY, _SECONDARY):
             symbol += text[i]
             i += 1
+        symbol, loose_marks = loose_marks + symbol, ""
         if pending_break:
             breaks.append(len(phones))
             pending_break = False
@@ -171,8 +202,6 @@ def parse_ipa(text: str) -> list[IpaClause]:
             pending = Stress.NONE
         else:
             phones.append(IpaPhone(symbol, Stress.NONE))
-    if phones:
-        clauses.append(IpaClause(tuple(phones), "", tuple(breaks)))
     return clauses
 
 
@@ -278,6 +307,53 @@ _SAM_TO_IPA = {
 }
 
 
+# --- sounds outside the English inventories ----------------------------------
+# Every value is spelled in IPA symbols that all three forward tables hold.
+# docs/ipa.md gives the source or the reason for each choice.
+
+_NEAREST = {
+    "y": "ju", "ʏ": "u", "ø": "ʊ", "œ": "ʌ",
+    "ɶ": "ɑ", "ʉ": "u", "ɯ": "u", "ɵ": "ʊ", "ɘ": "ə", "ɞ": "ʌ", "ɤ": "ʌ",
+    "ᵻ": "ɨ", "ᵿ": "ʊ",
+    "ʈ": "t", "ɖ": "d", "q": "k", "ɢ": "g",
+    "ɓ": "b", "ɗ": "d", "ᶑ": "d", "ʄ": "g", "ɠ": "g", "ʛ": "g",
+    "ʘ": "k", "ǀ": "k", "ǃ": "k", "ǂ": "k", "ǁ": "k",
+    "ɸ": "f", "β": "v", "ɕ": "ʃ", "ʑ": "ʒ", "ʂ": "ʃ", "ʐ": "ʒ", "ɧ": "ʃ",
+    "ʝ": "j", "x": "h", "ɣ": "g", "χ": "h", "ħ": "h", "ʜ": "h", "ɦ": "h",
+    "ʕ": "ʔ", "ʢ": "ʔ", "ʡ": "ʔ",
+    "tɕ": "tʃ", "dʑ": "dʒ", "tʂ": "tʃ", "dʐ": "dʒ",
+    "ɱ": "m", "ɳ": "n", "ɴ": "ŋ",
+    "ʁ": "ɹ", "ʀ": "ɹ", "ɻ": "ɹ", "ʙ": "b", "ⱱ": "v", "ɽ": "ɾ", "ɺ": "ɾ",
+    "ʋ": "v", "ʍ": "w", "ɥ": "w", "ɰ": "w",
+    "ɬ": "l", "ɮ": "l", "ɭ": "l", "ʟ": "ɫ",
+}
+
+#: (before a vowel, at the end of a syllable, in a consonant cluster that ends a word)
+_NEAREST_BY_POSITION = {
+    "ç": (("ʃ",), ("h",), ("ʃ",)),
+    "ɲ": (("n", "j"), ("n",), ("n",)),
+    "ʎ": (("l", "j"), ("l",), ("l",)),
+    "c": (("k", "j"), ("k",), ("k",)),
+    "ɟ": (("g", "j"), ("g",), ("g",)),
+    # `parse_ipa` splits these; a phone built by hand can hold them.
+    "ts": (("t", "s"),) * 3,
+    "dz": (("d", "z"),) * 3,
+}
+
+
+def _nearest(clause: IpaClause, index: int) -> tuple[str, ...]:
+    """English IPA standing in for phone `index`; schwa if it is not an IPA letter."""
+    base = _strip_diacritics(clause.phones[index].symbol)
+    if base not in _NEAREST_BY_POSITION:
+        return (_NEAREST.get(base, "ə"),)
+    onset, coda, final_cluster = _NEAREST_BY_POSITION[base]
+    word_end = min((b for b in clause.word_breaks if b > index), default=len(clause.phones))
+    rest = [_is_vowel(phone.symbol) for phone in clause.phones[index + 1:word_end]]
+    if rest and rest[0]:
+        return onset
+    return final_cluster if rest and not any(rest) else coda
+
+
 # --- native id/name resolution ----------------------------------------------
 
 def _macintalk_id(name: str) -> int:
@@ -341,17 +417,30 @@ _SAM_SEPARATOR = " "
 
 
 def _lookup(table: dict[str, str], symbol: str) -> tuple[str, bool]:
-    """Map an IPA `symbol` to an engine name, dropping diacritics as a fallback.
-
-    Returns the name and whether a fallback (diacritic drop or unknown symbol)
-    was taken. An unknown base symbol falls back to schwa's target.
-    """
+    """The engine name for `symbol`, and whether its diacritics were dropped."""
     if symbol in table:
         return table[symbol], False
-    base = _strip_diacritics(symbol)
-    if base in table:
-        return table[base], True
-    return table["ə"], True
+    return table[_strip_diacritics(symbol)], True
+
+
+def _resolve(
+    table: dict[str, str], engine: str, clause: IpaClause, fallbacks: list[Fallback]
+) -> list[tuple[int, IpaPhone, str]]:
+    """`(phone index, phone, engine name)` for each native phoneme of `clause`.
+
+    A phone with no exact target is recorded in `fallbacks`.
+    """
+    out = []
+    for i, phone in enumerate(clause.phones):
+        if _strip_diacritics(phone.symbol) in table:
+            name, fell = _lookup(table, phone.symbol)
+            names = [name]
+        else:
+            names, fell = [table[s] for s in _nearest(clause, i)], True
+        if fell:
+            fallbacks.append(Fallback(phone.symbol, engine, " ".join(names)))
+        out.extend((i, phone, name) for name in names)
+    return out
 
 
 def _mac_clause(clause: IpaClause) -> tuple[object, list[Fallback]]:
@@ -361,11 +450,8 @@ def _mac_clause(clause: IpaClause) -> tuple[object, list[Fallback]]:
     ctrls = [0]
     durs = [_MAC_LEAD_SIL]
     fallbacks: list[Fallback] = []
-    for phone in clause.phones:
-        name, fell = _lookup(_IPA_TO_MACINTALK_NAME, phone.symbol)
+    for _, phone, name in _resolve(_IPA_TO_MACINTALK_NAME, "macintalk", clause, fallbacks):
         pid = _macintalk_id(name)
-        if fell:
-            fallbacks.append(Fallback(phone.symbol, "macintalk", name))
         ctrl = 0
         dur = _MAC_VOWEL_FRAMES if pid in _MAC_VOWEL_IDS else _MAC_CONS_FRAMES
         if phone.stress is Stress.PRIMARY:
@@ -394,11 +480,8 @@ def _dectalk_clause(clause: IpaClause) -> tuple[object, list[Fallback]]:
 
     symbols: list[int] = [_DEC_FONT, _DEC_WBOUND]
     fallbacks: list[Fallback] = []
-    for phone in clause.phones:
-        name, fell = _lookup(_IPA_TO_DECTALK_NAME, phone.symbol)
+    for _, phone, name in _resolve(_IPA_TO_DECTALK_NAME, "dectalk", clause, fallbacks):
         code = _dectalk_code(name)
-        if fell:
-            fallbacks.append(Fallback(phone.symbol, "dectalk", name))
         if name in _DEC_VOWEL_NAMES:
             if phone.stress is Stress.PRIMARY:
                 symbols.append(_DEC_S1)
@@ -414,12 +497,11 @@ def _sam_clause(clause: IpaClause) -> tuple[str, list[Fallback]]:
     breaks = frozenset(clause.word_breaks)
     parts: list[str] = []
     fallbacks: list[Fallback] = []
-    for pos, phone in enumerate(clause.phones):
-        if pos in breaks:
+    previous = -1
+    for pos, phone, name in _resolve(_IPA_TO_SAM_NAME, "sam", clause, fallbacks):
+        if pos in breaks and pos != previous:
             parts.append(_SAM_SEPARATOR)
-        name, fell = _lookup(_IPA_TO_SAM_NAME, phone.symbol)
-        if fell:
-            fallbacks.append(Fallback(phone.symbol, "sam", name))
+        previous = pos
         token = name
         if name in sam_index and (sam_index[name] and _sam_is_vowel(sam_index[name])):
             if phone.stress is Stress.PRIMARY:
@@ -445,6 +527,11 @@ def ipa_to_native(engine: str, clauses: list[IpaClause]) -> tuple[object, list[F
     faithful target and the nearest one chosen for it.
     """
     engine = engine.lower()
+    clauses = [
+        replace(clause, phones=tuple(
+            replace(phone, symbol=_normalize(phone.symbol)) for phone in clause.phones))
+        for clause in clauses
+    ]
     fallbacks: list[Fallback] = []
     if engine == "macintalk":
         plans = []
