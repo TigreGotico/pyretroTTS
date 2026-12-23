@@ -15,7 +15,7 @@ else. See `IPA_LOSS` for the per-engine summary and `docs/ipa.md` for the table.
 from __future__ import annotations
 
 import unicodedata
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from enum import Enum
 
 from ._phonemes import (
@@ -87,6 +87,7 @@ _SECONDARY = "ˌ"   # ˌ
 _SPELLINGS = {
     "c\u0327": "ç",                 # NFD splits this letter
     "\u0361": "", "\u035c": "",     # tie bars
+    "t\u0320ʃ": "tʃ", "d\u0320ʒ": "dʒ",
     "ɡ": "g", "ʧ": "tʃ", "ʤ": "dʒ", "ʦ": "ts", "ʣ": "dz", "ʨ": "tɕ", "ʥ": "dʑ",
     "ə˞": "ɚ", "ɜ˞": "ɝ", "ɑ˞": "ɑɚ", "ɔ˞": "ɔɚ",
     "|": ",", "‖": ".", "‿": "",
@@ -116,6 +117,14 @@ _VOWELS = frozenset({
 })
 
 
+def _normalize(text: str) -> str:
+    """One spelling for each sound: letters and marks apart, no tie bars."""
+    text = unicodedata.normalize("NFD", text)
+    for spelling, usual in _SPELLINGS.items():
+        text = text.replace(spelling, usual)
+    return text
+
+
 def _is_diacritic(char: str) -> bool:
     """A combining mark, a modifier letter such as `ː` or `ʰ`, or a tone letter."""
     return unicodedata.category(char) in ("Mn", "Lm", "Sk")
@@ -134,22 +143,25 @@ def parse_ipa(text: str) -> list[IpaClause]:
 
     Clauses split on `.,?!`. A leading `ˈ`/`ˌ` attaches to the next
     vowel segment. Segments are tokenized longest-match first, so diphthongs,
-    affricates and r-coloured vowels are read as single units; a diacritic is
-    absorbed into the segment it follows, and dropped if it follows none.
+    affricates and r-coloured vowels are read as single units. A diacritic is
+    absorbed into the segment it follows, or into the next one if it follows none.
+    Punctuation with no segment before it makes no clause.
     """
-    text = unicodedata.normalize("NFD", text)
-    for spelling, usual in _SPELLINGS.items():
-        text = text.replace(spelling, usual)
+    text = _normalize(text)
     clauses: list[IpaClause] = []
     phones: list[IpaPhone] = []
     breaks: list[int] = []
     pending = Stress.NONE
     pending_break = False
+    loose_marks = ""
     i, n = 0, len(text)
-    while i < n:
-        ch = text[i]
-        if ch in _TERMINATORS:
-            clauses.append(IpaClause(tuple(phones), ch, tuple(breaks)))
+    while i <= n:
+        ch = text[i:i + 1]
+        if not ch or ch in _TERMINATORS:
+            if phones:
+                phones[-1] = replace(phones[-1], symbol=phones[-1].symbol + loose_marks)
+                clauses.append(IpaClause(tuple(phones), ch, tuple(breaks)))
+            loose_marks = ""
             phones = []
             breaks = []
             pending = Stress.NONE
@@ -170,6 +182,7 @@ def parse_ipa(text: str) -> list[IpaClause]:
             i += 1
             continue
         if _is_diacritic(ch):
+            loose_marks += ch
             i += 1
             continue
         pair = text[i:i + 2]
@@ -180,6 +193,7 @@ def parse_ipa(text: str) -> list[IpaClause]:
         while i < n and _is_diacritic(text[i]) and text[i] not in (_PRIMARY, _SECONDARY):
             symbol += text[i]
             i += 1
+        symbol, loose_marks = loose_marks + symbol, ""
         if pending_break:
             breaks.append(len(phones))
             pending_break = False
@@ -188,8 +202,6 @@ def parse_ipa(text: str) -> list[IpaClause]:
             pending = Stress.NONE
         else:
             phones.append(IpaPhone(symbol, Stress.NONE))
-    if phones:
-        clauses.append(IpaClause(tuple(phones), "", tuple(breaks)))
     return clauses
 
 
@@ -300,7 +312,7 @@ _SAM_TO_IPA = {
 # docs/ipa.md gives the source or the reason for each choice.
 
 _NEAREST = {
-    "y": "ju", "ʏ": "ʊ", "ø": "ʊ", "œ": "ʊ",
+    "y": "ju", "ʏ": "u", "ø": "ʊ", "œ": "ʌ",
     "ɶ": "ɑ", "ʉ": "u", "ɯ": "u", "ɵ": "ʊ", "ɘ": "ə", "ɞ": "ʌ", "ɤ": "ʌ",
     "ᵻ": "ɨ", "ᵿ": "ʊ",
     "ʈ": "t", "ɖ": "d", "q": "k", "ɢ": "g",
@@ -316,13 +328,16 @@ _NEAREST = {
     "ɬ": "l", "ɮ": "l", "ɭ": "l", "ʟ": "ɫ",
 }
 
-#: (before a vowel, at the end of a word, before a consonant)
+#: (before a vowel, at the end of a syllable, in a consonant cluster that ends a word)
 _NEAREST_BY_POSITION = {
     "ç": (("ʃ",), ("h",), ("ʃ",)),
     "ɲ": (("n", "j"), ("n",), ("n",)),
     "ʎ": (("l", "j"), ("l",), ("l",)),
     "c": (("k", "j"), ("k",), ("k",)),
     "ɟ": (("g", "j"), ("g",), ("g",)),
+    # `parse_ipa` splits these; a phone built by hand can hold them.
+    "ts": (("t", "s"),) * 3,
+    "dz": (("d", "z"),) * 3,
 }
 
 
@@ -331,11 +346,12 @@ def _nearest(clause: IpaClause, index: int) -> tuple[str, ...]:
     base = _strip_diacritics(clause.phones[index].symbol)
     if base not in _NEAREST_BY_POSITION:
         return (_NEAREST.get(base, "ə"),)
-    onset, final, before_consonant = _NEAREST_BY_POSITION[base]
-    following = index + 1
-    if following == len(clause.phones) or following in clause.word_breaks:
-        return final
-    return onset if _is_vowel(clause.phones[following].symbol) else before_consonant
+    onset, coda, final_cluster = _NEAREST_BY_POSITION[base]
+    word_end = min((b for b in clause.word_breaks if b > index), default=len(clause.phones))
+    rest = [_is_vowel(phone.symbol) for phone in clause.phones[index + 1:word_end]]
+    if rest and rest[0]:
+        return onset
+    return final_cluster if rest and not any(rest) else coda
 
 
 # --- native id/name resolution ----------------------------------------------
@@ -511,6 +527,11 @@ def ipa_to_native(engine: str, clauses: list[IpaClause]) -> tuple[object, list[F
     faithful target and the nearest one chosen for it.
     """
     engine = engine.lower()
+    clauses = [
+        replace(clause, phones=tuple(
+            replace(phone, symbol=_normalize(phone.symbol)) for phone in clause.phones))
+        for clause in clauses
+    ]
     fallbacks: list[Fallback] = []
     if engine == "macintalk":
         plans = []

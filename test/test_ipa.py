@@ -234,6 +234,8 @@ def test_ipa_letter_g_is_the_keyboard_g(engine):
     ("t\u0361ʃa", "tʃa"), ("ʧa", "tʃa"), ("d\u035cʒa", "dʒa"), ("ʤa", "dʒa"),
     ("ʦa", "tsa"), ("ə˞", "ɚ"), ("ɜ˞", "ɝ"), ("fɑ˞", "fɑɚ"),
     ("m\u00e3", "ma\u0303"), ("c\u0327a", "\u00e7a"), ("a|b‖", "a,b."), ("le‿za", "leza"),
+    ("t\u0320ʃa", "tʃa"), ("d\u0320\u0361ʒa", "dʒa"),
+    ("a..b", "a.b"), ("a||b", "a,b"), ("‖ a", "a"), (". , ", ""),
 ])
 def test_two_spellings_of_one_sound_are_equal(spelling, usual):
     assert parse_ipa(spelling) == parse_ipa(usual)
@@ -242,13 +244,16 @@ def test_two_spellings_of_one_sound_are_equal(spelling, usual):
 # The sounds with a published perception study; docs/ipa.md lists the sources.
 @pytest.mark.parametrize("text, expected", [
     ("ty", ("y", "YU")),
-    ("ʃʏts", ("ʏ", "UH")),
+    ("ʃʏts", ("ʏ", "UW")),
     ("pø", ("ø", "UH")),
-    ("sœʁ", ("œ", "UH")),
+    ("sœʁ", ("œ", "AH")),
     ("çi", ("ç", "SH")),
     ("ɪç", ("ç", "h")),
     ("ɪç bɪn", ("ç", "h")),
     ("nɪçt", ("ç", "SH")),
+    ("nɪçt vaɪt", ("ç", "SH")),
+    ("ʁɛçnən", ("ç", "h")),
+    ("çjo", ("ç", "h")),
     ("xa", ("x", "h")),
     ("bax", ("x", "h")),
     ("axt", ("x", "h")),
@@ -288,6 +293,43 @@ def test_a_diacritic_is_dropped_and_reported(marked, plain):
     payload, fallbacks = ipa_to_native("sam", parse_ipa(marked))
     assert payload == ipa_to_native("sam", parse_ipa(plain))[0]
     assert [f.symbol for f in fallbacks] == [marked.rstrip("a")]
+
+
+@pytest.mark.parametrize("marked, symbol, plain", [
+    ("ʰta", "ʰt", "ta"), ("a ⁿda", "ⁿd", "a da"), ("ta ˥", "a˥", "ta"), ("ˈʰta", "ʰt", "ˈta")])
+def test_a_mark_with_no_letter_before_it_is_reported(marked, symbol, plain):
+    payload, fallbacks = ipa_to_native("sam", parse_ipa(marked))
+    assert payload == ipa_to_native("sam", parse_ipa(plain))[0]
+    assert [f.symbol for f in fallbacks] == [symbol]
+
+
+@pytest.mark.parametrize("engine", _ENGINES)
+def test_a_phone_built_by_hand_is_normalised(engine):
+    clause = IpaClause((IpaPhone("ɡ"), IpaPhone("ʧ"), IpaPhone("oʊ")), "")
+    payload, fallbacks = ipa_to_native(engine, [clause])
+    assert payload == ipa_to_native(engine, parse_ipa("gtʃoʊ"))[0]
+    assert fallbacks == []
+
+
+@pytest.mark.parametrize("letter, usual", [("ʦ", "ts"), ("ʣ", "dz")])
+def test_an_affricate_letter_built_by_hand_is_two_sounds(letter, usual):
+    clause = IpaClause((IpaPhone(letter), IpaPhone("a")), "")
+    assert ipa_to_native("sam", [clause])[0] == ipa_to_native("sam", parse_ipa(usual + "a"))[0]
+
+
+@pytest.mark.parametrize("engine", _ENGINES)
+@pytest.mark.parametrize("text, plain", [
+    ("| a", "a"), ("‖ a", "a"), ("|a|", "a,"), ("‖ ðə kæt ‖", "ðə kæt."), (". a", "a"),
+    (", a", "a"), ("a..b", "a.b"), ("a||b", "a,b"), ("a|‖b", "a,b")])
+def test_a_break_with_no_sound_before_it_is_silent(engine, text, plain):
+    speak = _ENGINES[engine]().say_ipa
+    assert speak(text) == speak(plain) != b""
+
+
+@pytest.mark.parametrize("engine", _ENGINES)
+@pytest.mark.parametrize("text", [".", "‖", "| ‖", "˥", ""])
+def test_text_with_no_sound_gives_no_audio(engine, text):
+    assert _ENGINES[engine]().say_ipa(text) == b""
 
 
 def test_an_inserted_glide_keeps_the_sam_word_breaks():
