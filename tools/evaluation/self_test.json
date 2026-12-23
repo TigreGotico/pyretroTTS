@@ -1,0 +1,54 @@
+{
+ "natural_consonants": {
+  "bdl": {
+   "score": 0.52576,
+   "floor": 0.28811,
+   "passes": true
+  },
+  "rms": {
+   "score": 0.44055,
+   "floor": 0.24306,
+   "passes": true
+  },
+  "jmk": {
+   "score": 0.38998,
+   "floor": 0.30689,
+   "passes": true
+  },
+  "slt": {
+   "score": 0.38182,
+   "floor": 0.26424,
+   "passes": true
+  },
+  "clb": {
+   "score": 0.44091,
+   "floor": 0.1846,
+   "passes": true
+  }
+ },
+ "natural_vowels": {
+  "speakers": 45,
+  "score": 0.96175,
+  "floor": 0.85894,
+  "speakers_at_or_above_floor": 40
+ },
+ "natural_vowels_with_shuffled_names": 0.066414,
+ "floor": {
+  "vowels": 0.85894,
+  "consonants": 0.30187
+ },
+ "dectalk": {
+  "vowels": 0.83333,
+  "consonants": 0.40367
+ },
+ "broken_dectalk": {
+  "every vowel is ʌ": {
+   "vowels": 0.083333,
+   "consonants": 0.49541
+  },
+  "every consonant is h": {
+   "vowels": 0.75,
+   "consonants": 0.045872
+  }
+ }
+}

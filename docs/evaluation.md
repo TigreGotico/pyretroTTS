@@ -35,13 +35,42 @@ These tests examine modules of an engine: a vowel table, a noise source, a durat
 
 ## Results
 
-@@TABLE@@
+| Engine and voice | Vowels in the right category | Vowels inside the natural spread | Consonants in the right category | Consonants inside the natural spread |
+| :--- | ---: | ---: | ---: | ---: |
+| Natural speech | 96% | | 44% | |
+| Lowest score expected of a natural speaker | 86% | | 30% | |
+| macintalk: Fred | 9 of 12 (75%) | 8 | 23 of 109 (21%) | 73 |
+| macintalk: Kathy | 7 of 12 (58%) | 10 | | |
+| dectalk: Perfect Paul | 10 of 12 (83%) | 10 | 44 of 109 (40%) | 108 |
+| dectalk: Beautiful Betty | 12 of 12 (100%) | 12 | | |
+| sam: Sam | 7 of 12 (58%) | 9 | 20 of 109 (18%) | 75 |
+| modern: Perfect Paul | 7 of 12 (58%) | 8 | 30 of 109 (28%) | 91 |
+| modern: Beautiful Betty | 5 of 12 (42%) | 3 | | |
 
 `baseline.json` holds every measurement, with the nearest category of each phone. `python -m tools.evaluation table tools/evaluation/baseline.json` prints this table.
 
-@@FINDINGS@@
+The consonant test has a coarse resolution. Natural speakers score 44%, and 5% is chance. The natural rate of each consonant is in `confusions` of `arctic_consonants.json`: 75% for /ʃ/ but 7% for /ð/. Read an engine row beside that rate.
 
-MacinTalk and SAM receive IPA through `say_ipa`, which gives each MacinTalk phone a fixed duration. The duration rules of the MacinTalk front end apply to text and are not part of these results.
+**ModernTalk beside natural speech and DECtalk** (voice Perfect Paul):
+
+| Property | ModernTalk | DECtalk | Reference |
+| :--- | ---: | ---: | :--- |
+| Vowel duration in /hVd/ | 90 ms for every vowel | 251 to 367 ms | 181 to 308 ms by Klatt's rules, via Festival |
+| Vowel in a final word over the same vowel in a medial word | 1.00 | 1.58 | 1.25 by the same rules |
+| Vowel before /d/ over the same vowel before /t/ | 1.00 | 1.34 | 1.10 by the same rules |
+| Voice onset time of /p t k/ | 13, 13, 13 ms | 39, 45, 45 ms | 51, 61, 56 ms in connected speech (Chodroff and Wilson 2017) |
+| Distance of /f/ from /θ/, in natural deviations | 1.4 | 4.2 | 1.3 between the natural means |
+| /m n/, 10 tokens | 0 right, 8 nearest to /v/ | 10 right | 44% for natural speakers |
+| /ʃ/, 5 tokens | 0 right, 4 nearest to /h/ | 0 right, 5 nearest to /dʒ/ | 75% for natural speakers |
+| F2 of /l/ | 4.6 Bark above DECtalk | | |
+
+The two vowels of DECtalk that miss, /ɛ/ and /æ/, are the pair that lies close together in the Michigan men. ModernTalk gives Beautiful Betty the formants of Perfect Paul, so her vowels fit women badly.
+
+The distance of /f/ from /θ/ is as small in natural speech as in ModernTalk, so it is not a fault.
+
+/ç/ has no natural reference here. In ModernTalk it is 1.2 deviations from /ʃ/. In the three other engines it is the same sound as /ʃ/.
+
+MacinTalk receives IPA through `say_ipa`, which gives each consonant 40 ms and each vowel 70 ms, or 100 ms with stress. These short consonants also blur its spectra. The duration rules of the MacinTalk front end apply to text and are not part of these results.
 
 ## Run it
 

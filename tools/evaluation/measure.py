@@ -184,6 +184,8 @@ def consonant_tokens(say: Say) -> list[tuple[str, list[float]]]:
     tokens = []
     for name in CONSONANTS.values():
         for vowel in CONTEXTS:
+            if name + vowel == "ju":
+                continue  # one phone in every engine
             track = say(f"əˈ{name}{vowel}")
             c, v = _consonant(track)
             tokens.append((name, consonant_vector(track.samples, RATE, c.start, v.start)))

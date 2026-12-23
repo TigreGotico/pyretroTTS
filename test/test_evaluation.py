@@ -148,9 +148,11 @@ def test_the_harness_passes_speech_and_fails_a_broken_engine():
     assert result["natural_vowels_with_shuffled_names"] < floor["vowels"]
     one_vowel = result["broken_dectalk"]["every vowel is ʌ"]
     h = result["broken_dectalk"]["every consonant is h"]
-    # One category in 12 and one in 22 can be right.
-    assert one_vowel["vowels"] <= 1 / 12 + 1e-4 < result["dectalk"]["vowels"]
-    assert h["consonants"] <= 1 / 22 + 1e-4 < result["dectalk"]["consonants"]
+    # Only the phone that stands for all others can be right: 1 of 12 and 5 of 109.
+    assert one_vowel["vowels"] == pytest.approx(1 / 12, abs=1e-4)
+    assert h["consonants"] == pytest.approx(5 / 109, abs=1e-4)
+    assert one_vowel["vowels"] < floor["vowels"] and h["consonants"] < floor["consonants"]
+    assert result["dectalk"]["consonants"] > floor["consonants"]
 
 
 def test_the_ports_stand_for_the_originals():
