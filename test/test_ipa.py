@@ -253,6 +253,7 @@ def test_two_spellings_of_one_sound_are_equal(spelling, usual):
     ("nɪçt", ("ç", "SH")),
     ("nɪçt vaɪt", ("ç", "SH")),
     ("ʁɛçnən", ("ç", "h")),
+    ("çjo", ("ç", "h")),
     ("xa", ("x", "h")),
     ("bax", ("x", "h")),
     ("axt", ("x", "h")),
@@ -308,6 +309,12 @@ def test_a_phone_built_by_hand_is_normalised(engine):
     payload, fallbacks = ipa_to_native(engine, [clause])
     assert payload == ipa_to_native(engine, parse_ipa("gtʃoʊ"))[0]
     assert fallbacks == []
+
+
+@pytest.mark.parametrize("letter, usual", [("ʦ", "ts"), ("ʣ", "dz")])
+def test_an_affricate_letter_built_by_hand_is_two_sounds(letter, usual):
+    clause = IpaClause((IpaPhone(letter), IpaPhone("a")), "")
+    assert ipa_to_native("sam", [clause])[0] == ipa_to_native("sam", parse_ipa(usual + "a"))[0]
 
 
 @pytest.mark.parametrize("engine", _ENGINES)

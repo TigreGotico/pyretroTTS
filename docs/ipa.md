@@ -82,7 +82,7 @@ measured it.
 |---|---|---|
 | `y` | `ju` | Naive listeners chose /ju/ for French /y/ in 80% of trials between labials and 65% between alveolars [1]. In a study without /ju/ as an answer, the first choice was /u/ (isolated words: German 77%, French 52%; sentences: German 83% and 92%, French 74% and 94%) [2]. SAM has no /ju/ and takes `u`. |
 | `ʏ` | `u` | Sentences: /u/ 44% and 52% for German. Isolated words: /ʊ/ 62% [2]. |
-| `œ` | `ʌ` | Sentences: /ʌ/ 75% and 69% for German. Isolated words: /ɛ/ 43% [2]. For French, /ʊ/ 38% between labials and /u/ 59% between alveolars [1]. |
+| `œ` | `ʌ` | Sentences: /ʌ/ 75% and 69% for German [2], but /ʊ/ 38% and /u/ 59% for French [1]. Isolated words: /ɛ/ 43% for German [2]. |
 | `ø` | `ʊ` | Isolated words: /ʊ/ 53% for German, 48% for French. Sentences give no common choice: German /u/ 31% and /ʊ/ 30%, French /ʌ/ 38% and /oʊ/ 44% [2]. |
 | `ç` before a vowel | `ʃ` | Weight 0.824, against 0.274 for /h/ [3]. |
 | `ç` at the end of a syllable | `h` | Weight 0.660, against 0.510 for /ʃ/ [3]. |
@@ -93,9 +93,14 @@ measured it.
 Source [2] has two experiments: isolated words (Table 1) and vowels in sentences
 (Table 4). Where a pair of numbers stands for sentences, the first is between
 labials and the second between alveolars. The engines speak sentences, so the
-sentence result decides where it has one clear first choice. It does for `ʏ` and
-`œ`. For `ø` no answer wins in both contexts and both languages, so the result
-for isolated words decides.
+sentence result decides where it has one clear first choice. It does for `ʏ`. For
+`ø` no answer wins in both contexts and both languages, so the result for isolated
+words decides.
+
+For `œ` the sources disagree. Source [1] also played its French vowels inside a
+phrase, and its table shows no /ʌ/ for listeners without French. This project follows
+the German result, because it is the stronger one: one answer wins in both
+contexts, with higher scores.
 
 The weights in [3] combine how often listeners chose a category and how well it
 fitted.
@@ -106,7 +111,8 @@ Two uses go beyond what the studies measured, by the choice of this project:
   every consonant.
 - Source [3] tested `ç` at the end of a word and in a cluster before a final [t].
   The stand-in `h` applies also at the end of a syllable inside a word, as in
-  `ʁɛçnən`, and `ʃ` before any cluster that ends a word.
+  `ʁɛçnən`, and before a consonant at the start of a word, as in `çjo`. The
+  stand-in `ʃ` applies before any cluster that ends a word.
 
 No perception study backs the other stand-ins. They are the choice of this
 project:

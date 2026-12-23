@@ -335,6 +335,9 @@ _NEAREST_BY_POSITION = {
     "ʎ": (("l", "j"), ("l",), ("l",)),
     "c": (("k", "j"), ("k",), ("k",)),
     "ɟ": (("g", "j"), ("g",), ("g",)),
+    # `parse_ipa` splits these; a phone built by hand can hold them.
+    "ts": (("t", "s"),) * 3,
+    "dz": (("d", "z"),) * 3,
 }
 
 
