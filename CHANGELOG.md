@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.0.2a5](https://github.com/TigreGotico/pyretroTTS/tree/0.0.2a5) (2026-12-23)
+
+[Full Changelog](https://github.com/TigreGotico/pyretroTTS/compare/0.0.2a4...0.0.2a5)
+
+**Merged pull requests:**
+
+- fix\(ipa\): read foreign IPA letters as the closest English sound, not schwa [\#10](https://github.com/TigreGotico/pyretroTTS/pull/10) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [0.0.2a4](https://github.com/TigreGotico/pyretroTTS/tree/0.0.2a4) (2026-12-23)
 
 [Full Changelog](https://github.com/TigreGotico/pyretroTTS/compare/0.0.2a3...0.0.2a4)
